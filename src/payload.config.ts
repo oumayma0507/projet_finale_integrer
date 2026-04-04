@@ -7,6 +7,7 @@ import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { AnalysePersonnalite } from './collections/AnalysePersonnalite'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -130,7 +131,7 @@ export default buildConfig({
 
           // ── TTS (Texte IA → Voix) ───────────────────────────────────
           let audioOutputBase64: string | null = null
-          if (cleanText && GOOGLE_TTS_KEY) {
+          if (cleanText && GOOGLE_TTS_KEY && !isFinished) {
             console.log('🔊 [Payload] Génération voix Google TTS...')
             const ttsResponse = await fetch(
               `https://texttospeech.googleapis.com/v1/text:synthesize?key=${GOOGLE_TTS_KEY}`,
@@ -153,6 +154,15 @@ export default buildConfig({
             }
           }
 
+          // ── ✅ EXTRACTION ANALYSE BIG FIVE ──
+          let analysisData: any = null
+          if (isFinished) {
+            analysisData = extractAnalysisData(n8nData)
+            if (analysisData) {
+              console.log('✅ [Payload] Analyse Big Five reçue —', analysisData.traits?.length, 'traits')
+            }
+          }
+
           console.log('✅ [Payload] Réponse envoyée au frontend.')
 
           return Response.json({
@@ -160,8 +170,8 @@ export default buildConfig({
             iaText:      cleanText,
             audioBase64: audioOutputBase64,
             isFinished,
-            pdfBase64:   n8nData.pdfBase64   || null,
-            pdfFileName: n8nData.pdfFileName  || 'Rapport_Big_Five.pdf',
+            analysisData,
+            messageType: isFinished && analysisData ? 'analysis' : isFinished ? 'end' : 'chat',
           })
 
         } catch (error) {
@@ -170,9 +180,122 @@ export default buildConfig({
         }
       },
     },
+
+    // ── ✅ NOUVEAU ENDPOINT : SAUVEGARDER L'ANALYSE ──
+    {
+      path: '/save-analysis',
+      method: 'post',
+      handler: async (req) => {
+        try {
+          const body = await (req as Request).json()
+          const { userId, sessionId, conversation, analysisData } = body
+
+          if (!userId || !analysisData) {
+            return Response.json({ error: 'userId et analysisData requis.' }, { status: 400 })
+          }
+
+          const analysis = typeof analysisData === 'string' ? JSON.parse(analysisData) : analysisData
+          const traits = analysis.traits || []
+          const summary = analysis.executive_summary || {}
+          const recs = Array.isArray(analysis.recommendations) ? analysis.recommendations : []
+
+          // Générer une référence unique
+          const now = new Date()
+          const ref = `BIG5-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Date.now().toString(36).toUpperCase()}`
+
+          const doc = await req.payload.create({
+            collection: 'analyse-personnalite',
+            data: {
+              reference: analysis.reference || ref,
+              user: userId,
+              date: now.toISOString(),
+              confidenceLevel: analysis.confidence_level === 'élevé' ? 'eleve'
+                : analysis.confidence_level === 'modéré' ? 'modere' : 'moyen',
+              sessionId: sessionId || '',
+
+              // Conversation complète
+              conversation: Array.isArray(conversation)
+                ? conversation.map((msg: any) => ({
+                    role: msg.role || 'human',
+                    message: msg.text || msg.message || '',
+                    time: msg.time || msg.t || '',
+                  }))
+                : [],
+
+              // Traits Big Five
+              traits: traits.map((t: any) => ({
+                name: t.name,
+                score: Math.max(1, Math.min(10, Number(t.score || 5))),
+                analysis: t.analysis || '',
+                interpretation: t.interpretation || '',
+                observedIndicators: Array.isArray(t.observed_indicators)
+                  ? t.observed_indicators.map((ind: string) => ({ indicator: ind }))
+                  : [],
+              })),
+
+              // Résumé
+              overview: summary.overview || '',
+              dominantStrengths: summary.dominant_strengths || '',
+              watchPoints: summary.watch_points || '',
+              relationalStyle: summary.relational_style || '',
+
+              // Recommandations
+              recommendations: recs.map((r: string) => ({ text: r })),
+
+              // Conclusion
+              conclusion: analysis.conclusion || '',
+            },
+          })
+
+          console.log('✅ [Payload] Analyse sauvegardée — ID:', doc.id, '| Réf:', doc.reference)
+
+          return Response.json({
+            success: true,
+            id: doc.id,
+            reference: doc.reference,
+          })
+
+        } catch (error) {
+          console.error('❌ [Payload] Erreur sauvegarde analyse:', error)
+          return Response.json({ error: 'Erreur lors de la sauvegarde.' }, { status: 500 })
+        }
+      },
+    },
+
+    // ── ✅ ENDPOINT : RÉCUPÉRER LES ANALYSES D'UN ÉTUDIANT ──
+    {
+      path: '/my-analyses',
+      method: 'get',
+      handler: async (req) => {
+        try {
+          const url = new URL(req.url || '', 'http://localhost')
+          const userId = url.searchParams.get('userId')
+
+          if (!userId) {
+            return Response.json({ error: 'userId requis.' }, { status: 400 })
+          }
+
+          const results = await req.payload.find({
+            collection: 'analyse-personnalite',
+            where: { user: { equals: userId } },
+            sort: '-date',
+            limit: 20,
+          })
+
+          return Response.json({
+            analyses: results.docs,
+            total: results.totalDocs,
+          })
+
+        } catch (error) {
+          console.error('❌ [Payload] Erreur récupération analyses:', error)
+          return Response.json({ error: 'Erreur serveur.' }, { status: 500 })
+        }
+      },
+    },
   ],
 
-  collections: [Users, Media],
+  collections: [Users, Media, AnalysePersonnalite],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -186,3 +309,41 @@ export default buildConfig({
   sharp,
   plugins: [],
 })
+
+// ══════════════════════════════════════════════
+// ✅ EXTRACTION ROBUSTE DE analysisData
+// ══════════════════════════════════════════════
+function extractAnalysisData(n8nData: any): any {
+  // Cas 1 : analysisData est déjà un objet valide
+  if (n8nData.analysisData && typeof n8nData.analysisData === 'object' && n8nData.analysisData.traits) {
+    return n8nData.analysisData
+  }
+
+  // Cas 2 : analysisData est une string JSON
+  if (n8nData.analysisData && typeof n8nData.analysisData === 'string') {
+    try {
+      const cleaned = n8nData.analysisData
+        .replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim()
+      const first = cleaned.indexOf('{')
+      const last = cleaned.lastIndexOf('}')
+      if (first !== -1 && last > first) {
+        const parsed = JSON.parse(cleaned.substring(first, last + 1))
+        if (parsed && parsed.traits) return parsed
+      }
+    } catch (e) {}
+  }
+
+  // Cas 3 : clé alternative
+  for (const key of ['analysis', 'report', 'result', 'data', 'bigfive']) {
+    const val = n8nData[key]
+    if (val && typeof val === 'object' && val.traits) return val
+    if (val && typeof val === 'string') {
+      try { const p = JSON.parse(val); if (p && p.traits) return p } catch (_) {}
+    }
+  }
+
+  // Cas 4 : traits à la racine
+  if (n8nData.traits && Array.isArray(n8nData.traits)) return n8nData
+
+  return null
+}

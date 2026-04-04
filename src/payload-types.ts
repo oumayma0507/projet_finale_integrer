@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    'analyse-personnalite': AnalysePersonnalite;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,6 +79,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'analyse-personnalite': AnalysePersonnaliteSelect<false> | AnalysePersonnaliteSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -163,6 +165,84 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analyse-personnalite".
+ */
+export interface AnalysePersonnalite {
+  id: number;
+  /**
+   * Référence unique (ex: BIG5-2026-0001)
+   */
+  reference: string;
+  /**
+   * Étudiant concerné
+   */
+  user: number | User;
+  date: string;
+  confidenceLevel?: ('eleve' | 'moyen' | 'modere') | null;
+  /**
+   * ID de session n8n
+   */
+  sessionId?: string | null;
+  /**
+   * Historique complet de l'entretien
+   */
+  conversation?:
+    | {
+        role: 'ai' | 'human';
+        message: string;
+        /**
+         * Heure du message (ex: 22:30)
+         */
+        time?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Les 5 dimensions de personnalité
+   */
+  traits?:
+    | {
+        name: 'Ouverture' | 'Conscienciosité' | 'Extraversion' | 'Agréabilité' | 'Neuroticisme';
+        /**
+         * Score de 1 à 10
+         */
+        score: number;
+        /**
+         * Analyse détaillée du trait
+         */
+        analysis?: string | null;
+        /**
+         * Interprétation clinique
+         */
+        interpretation?: string | null;
+        observedIndicators?:
+          | {
+              indicator?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Résumé exécutif de l'analyse
+   */
+  overview?: string | null;
+  dominantStrengths?: string | null;
+  watchPoints?: string | null;
+  relationalStyle?: string | null;
+  recommendations?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  conclusion?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -192,6 +272,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'analyse-personnalite';
+        value: number | AnalysePersonnalite;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -274,6 +358,53 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analyse-personnalite_select".
+ */
+export interface AnalysePersonnaliteSelect<T extends boolean = true> {
+  reference?: T;
+  user?: T;
+  date?: T;
+  confidenceLevel?: T;
+  sessionId?: T;
+  conversation?:
+    | T
+    | {
+        role?: T;
+        message?: T;
+        time?: T;
+        id?: T;
+      };
+  traits?:
+    | T
+    | {
+        name?: T;
+        score?: T;
+        analysis?: T;
+        interpretation?: T;
+        observedIndicators?:
+          | T
+          | {
+              indicator?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  overview?: T;
+  dominantStrengths?: T;
+  watchPoints?: T;
+  relationalStyle?: T;
+  recommendations?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  conclusion?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
