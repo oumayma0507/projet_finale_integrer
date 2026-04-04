@@ -7,7 +7,20 @@ export const Users: CollectionConfig = {
   },
   auth: true,
   fields: [
-    // Email added by default
-    // Add more fields as needed
+    {
+      name: 'name',
+      type: 'text',
+      label: 'Nom complet',
+    },
+    {
+      name: 'role',
+      type: 'select',
+      defaultValue: 'etudiant',
+      options: [
+        { label: 'Admin', value: 'admin' },
+        { label: 'Étudiant', value: 'etudiant' },
+      ],
+      admin: { description: 'Rôle de l\'utilisateur' },
+    },
   ],
 }

@@ -213,25 +213,37 @@ export default buildConfig({
                 : analysis.confidence_level === 'modéré' ? 'modere' : 'moyen',
               sessionId: sessionId || '',
 
-              // Conversation complète
+              // Conversation complète (avec émotions)
               conversation: Array.isArray(conversation)
                 ? conversation.map((msg: any) => ({
                     role: msg.role || 'human',
                     message: msg.text || msg.message || '',
                     time: msg.time || msg.t || '',
+                    emotion: msg.emotion || null,
+                    emotionScore: msg.emotionScore ? Number(msg.emotionScore) : null,
+                    source: msg.source || 'text',
                   }))
                 : [],
 
-              // Traits Big Five
+              // Traits Big Five (avec confiance par trait)
               traits: traits.map((t: any) => ({
                 name: t.name,
                 score: Math.max(1, Math.min(10, Number(t.score || 5))),
                 analysis: t.analysis || '',
                 interpretation: t.interpretation || '',
+                confidence: t.confidence || 'moyen',
+                confidenceReason: t.confidence_reason || '',
                 observedIndicators: Array.isArray(t.observed_indicators)
                   ? t.observed_indicators.map((ind: string) => ({ indicator: ind }))
                   : [],
               })),
+
+              // Profil émotionnel
+              emotionalProfile: {
+                dominantEmotion: analysis.emotional_profile?.dominant_emotion || '',
+                emotionalStability: Number(analysis.emotional_profile?.emotional_stability || 5),
+                emotionalSummary: analysis.emotional_profile?.emotional_summary || '',
+              },
 
               // Résumé
               overview: summary.overview || '',
@@ -248,6 +260,17 @@ export default buildConfig({
           })
 
           console.log('✅ [Payload] Analyse sauvegardée — ID:', doc.id, '| Réf:', doc.reference)
+
+          // ── ✅ ENVOYER EMAIL À L'ÉTUDIANT ──
+          try {
+            const user = await req.payload.findByID({ collection: 'users', id: userId })
+            if (user && user.email) {
+              await sendAnalysisEmail(user, analysis, doc.reference)
+              console.log('📧 [Payload] Email envoyé à:', user.email)
+            }
+          } catch (emailErr) {
+            console.warn('📧 [Payload] Erreur email (non bloquante):', emailErr)
+          }
 
           return Response.json({
             success: true,
@@ -346,4 +369,159 @@ function extractAnalysisData(n8nData: any): any {
   if (n8nData.traits && Array.isArray(n8nData.traits)) return n8nData
 
   return null
+}
+
+// ══════════════════════════════════════════════
+// ✅ ENVOI EMAIL À L'ÉTUDIANT
+// ══════════════════════════════════════════════
+async function sendAnalysisEmail(user: any, analysis: any, reference: string) {
+  const nodemailer = (await import('nodemailer')).default
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.GMAIL_USER,
+      pass: process.env.GMAIL_APP_PASSWORD,
+    },
+  })
+
+  const traits = analysis.traits || []
+  const summary = analysis.executive_summary || {}
+  const recs = Array.isArray(analysis.recommendations) ? analysis.recommendations : []
+  const emo = analysis.emotional_profile || {}
+  const userName = user.name || user.email.split('@')[0]
+
+  const colors: Record<string, string> = {
+    'Ouverture': '#6d5efc',
+    'Conscienciosité': '#2563eb',
+    'Extraversion': '#ea580c',
+    'Agréabilité': '#059669',
+    'Neuroticisme': '#dc2626',
+  }
+
+  const confidenceLabels: Record<string, string> = {
+    'eleve': '🟢 Élevé',
+    'moyen': '🟡 Moyen',
+    'faible': '🔴 Faible',
+  }
+
+  const traitsHtml = traits.map((t: any) => {
+    const score = Math.max(1, Math.min(10, Number(t.score || 5)))
+    const color = colors[t.name] || '#6d5efc'
+    const conf = confidenceLabels[t.confidence] || '🟡 Moyen'
+    return `
+      <tr>
+        <td style="padding:10px 12px;font-weight:600;color:#1e1840;font-size:14px;">${t.name}</td>
+        <td style="padding:10px 12px;width:200px;">
+          <div style="background:#ede9ff;border-radius:99px;height:8px;overflow:hidden;">
+            <div style="height:100%;width:${score * 10}%;background:${color};border-radius:99px;"></div>
+          </div>
+        </td>
+        <td style="padding:10px 12px;font-weight:700;color:${color};font-size:14px;text-align:center;">${score}/10</td>
+        <td style="padding:10px 12px;font-size:12px;color:#7068a0;text-align:center;">${conf}</td>
+      </tr>
+      <tr>
+        <td colspan="4" style="padding:0 12px 12px;font-size:12px;color:#7068a0;line-height:1.5;border-bottom:1px solid #f3f1fb;">
+          ${t.analysis || ''}
+          ${t.confidence_reason ? `<br/><em style="color:#aba4cc;">📊 ${t.confidence_reason}</em>` : ''}
+        </td>
+      </tr>`
+  }).join('')
+
+  const recsHtml = recs.map((r: string) =>
+    `<div style="background:#f7f5ff;border-left:3px solid #9d82e8;border-radius:0 8px 8px 0;padding:10px 14px;margin:6px 0;font-size:13px;color:#5c3da4;">→ ${r}</div>`
+  ).join('')
+
+  const htmlEmail = `
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"/></head>
+<body style="margin:0;padding:0;background:#f9f8fe;font-family:'Segoe UI',Arial,sans-serif;">
+  <div style="max-width:600px;margin:0 auto;padding:20px;">
+
+    <!-- HEADER -->
+    <div style="background:linear-gradient(145deg,#7251bb,#9d82e8);border-radius:16px 16px 0 0;padding:28px 30px;text-align:center;">
+      <h1 style="margin:0;color:white;font-size:22px;font-weight:600;">EntretienAI</h1>
+      <p style="margin:6px 0 0;color:rgba(255,255,255,.8);font-size:13px;">Analyse de personnalité Big Five (OCEAN)</p>
+    </div>
+
+    <!-- BODY -->
+    <div style="background:white;padding:28px 30px;border:1px solid #ede9ff;border-top:none;">
+
+      <p style="font-size:15px;color:#1e1840;line-height:1.6;margin:0 0 20px;">
+        Bonjour <strong>${userName}</strong>,<br/><br/>
+        Votre entretien de personnalité est terminé. Voici un résumé de votre analyse Big Five.
+      </p>
+
+      <div style="background:#f7f5ff;border-radius:10px;padding:14px 16px;margin-bottom:20px;">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9d82e8;margin-bottom:4px;">Référence</div>
+        <div style="font-size:14px;font-weight:600;color:#1e1840;">${reference}</div>
+      </div>
+
+      <!-- TRAITS -->
+      <h2 style="font-size:16px;color:#7251bb;margin:20px 0 12px;border-left:4px solid #9d82e8;padding-left:10px;">Scores Big Five</h2>
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="background:#f9f8fe;">
+            <th style="padding:8px 12px;text-align:left;font-size:11px;color:#7068a0;text-transform:uppercase;">Trait</th>
+            <th style="padding:8px 12px;font-size:11px;color:#7068a0;text-transform:uppercase;">Score</th>
+            <th style="padding:8px 12px;font-size:11px;color:#7068a0;text-transform:uppercase;">Note</th>
+            <th style="padding:8px 12px;font-size:11px;color:#7068a0;text-transform:uppercase;">Fiabilité</th>
+          </tr>
+        </thead>
+        <tbody>${traitsHtml}</tbody>
+      </table>
+
+      <!-- PROFIL ÉMOTIONNEL -->
+      ${emo.dominant_emotion ? `
+      <h2 style="font-size:16px;color:#7251bb;margin:24px 0 12px;border-left:4px solid #059669;padding-left:10px;">Profil émotionnel</h2>
+      <div style="background:#f0fdf4;border:1px solid #b8e8ce;border-radius:10px;padding:14px 16px;">
+        <p style="margin:0;font-size:14px;color:#1e1840;"><strong>Émotion dominante :</strong> ${emo.dominant_emotion}</p>
+        <p style="margin:4px 0 0;font-size:13px;color:#3e3568;">Stabilité émotionnelle : ${emo.emotional_stability || '?'}/10</p>
+        ${emo.emotional_summary ? `<p style="margin:8px 0 0;font-size:12px;color:#7068a0;line-height:1.5;">${emo.emotional_summary}</p>` : ''}
+      </div>` : ''}
+
+      <!-- RÉSUMÉ -->
+      ${summary.overview ? `
+      <h2 style="font-size:16px;color:#7251bb;margin:24px 0 12px;border-left:4px solid #9d82e8;padding-left:10px;">Résumé</h2>
+      <p style="font-size:13px;color:#3e3568;line-height:1.65;background:#f7f5ff;border-radius:10px;padding:14px 16px;">${summary.overview}</p>` : ''}
+
+      <!-- RECOMMANDATIONS -->
+      ${recs.length > 0 ? `
+      <h2 style="font-size:16px;color:#7251bb;margin:24px 0 12px;border-left:4px solid #9d82e8;padding-left:10px;">Recommandations</h2>
+      ${recsHtml}` : ''}
+
+      <!-- CONCLUSION -->
+      ${analysis.conclusion ? `
+      <div style="background:#f7f5ff;border-left:4px solid #7251bb;border-radius:0 10px 10px 0;padding:14px 16px;margin-top:20px;">
+        <p style="margin:0;font-size:13px;color:#5c3da4;line-height:1.6;font-weight:500;">${analysis.conclusion}</p>
+      </div>` : ''}
+
+      <!-- CTA -->
+      <div style="text-align:center;margin:28px 0 10px;">
+        <p style="font-size:13px;color:#7068a0;margin:0 0 12px;">
+          Si vous souhaitez obtenir votre rapport complet en PDF,<br/>vous pouvez le demander directement sur la plateforme.
+        </p>
+        <a href="http://localhost:3000/entretien-ai-final.html" style="display:inline-block;background:linear-gradient(145deg,#7251bb,#9d82e8);color:white;padding:12px 28px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;">
+          Accéder à la plateforme
+        </a>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div style="background:#f3f1fb;border-radius:0 0 16px 16px;padding:16px 30px;text-align:center;border:1px solid #ede9ff;border-top:none;">
+      <p style="margin:0;font-size:11px;color:#aba4cc;line-height:1.6;">
+        Ce rapport est une évaluation IA basée sur le modèle Big Five (OCEAN).<br/>
+        Il ne constitue pas un diagnostic clinique. · EntretienAI © ${new Date().getFullYear()}
+      </p>
+    </div>
+  </div>
+</body>
+</html>`
+
+  await transporter.sendMail({
+    from: `"EntretienAI" <${process.env.GMAIL_USER}>`,
+    to: user.email,
+    subject: `🎯 Votre analyse de personnalité Big Five — ${reference}`,
+    html: htmlEmail,
+  })
 }

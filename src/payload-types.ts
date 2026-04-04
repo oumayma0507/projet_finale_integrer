@@ -125,6 +125,11 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  name?: string | null;
+  /**
+   * Rôle de l'utilisateur
+   */
+  role?: ('admin' | 'etudiant') | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -173,48 +178,46 @@ export interface AnalysePersonnalite {
    * Référence unique (ex: BIG5-2026-0001)
    */
   reference: string;
-  /**
-   * Étudiant concerné
-   */
   user: number | User;
   date: string;
   confidenceLevel?: ('eleve' | 'moyen' | 'modere') | null;
-  /**
-   * ID de session n8n
-   */
   sessionId?: string | null;
   /**
-   * Historique complet de l'entretien
+   * Historique complet avec analyse émotionnelle
    */
   conversation?:
     | {
         role: 'ai' | 'human';
         message: string;
-        /**
-         * Heure du message (ex: 22:30)
-         */
         time?: string | null;
+        /**
+         * Émotion détectée (réponses étudiant uniquement)
+         */
+        emotion?:
+          | ('joie' | 'anxiete' | 'neutre' | 'frustration' | 'hesitation' | 'confiance' | 'tristesse' | 'enthousiasme')
+          | null;
+        /**
+         * Score émotionnel : -1 (négatif) à 1 (positif)
+         */
+        emotionScore?: number | null;
+        source?: ('text' | 'voice') | null;
         id?: string | null;
       }[]
     | null;
-  /**
-   * Les 5 dimensions de personnalité
-   */
   traits?:
     | {
         name: 'Ouverture' | 'Conscienciosité' | 'Extraversion' | 'Agréabilité' | 'Neuroticisme';
-        /**
-         * Score de 1 à 10
-         */
         score: number;
-        /**
-         * Analyse détaillée du trait
-         */
         analysis?: string | null;
-        /**
-         * Interprétation clinique
-         */
         interpretation?: string | null;
+        /**
+         * Niveau de confiance pour ce trait
+         */
+        confidence?: ('eleve' | 'moyen' | 'faible') | null;
+        /**
+         * Justification du niveau de confiance
+         */
+        confidenceReason?: string | null;
         observedIndicators?:
           | {
               indicator?: string | null;
@@ -224,9 +227,20 @@ export interface AnalysePersonnalite {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Résumé exécutif de l'analyse
-   */
+  emotionalProfile?: {
+    /**
+     * Émotion dominante pendant l'entretien
+     */
+    dominantEmotion?: string | null;
+    /**
+     * 1=très variable, 10=très stable
+     */
+    emotionalStability?: number | null;
+    /**
+     * Résumé du parcours émotionnel
+     */
+    emotionalSummary?: string | null;
+  };
   overview?: string | null;
   dominantStrengths?: string | null;
   watchPoints?: string | null;
@@ -324,6 +338,8 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -375,6 +391,9 @@ export interface AnalysePersonnaliteSelect<T extends boolean = true> {
         role?: T;
         message?: T;
         time?: T;
+        emotion?: T;
+        emotionScore?: T;
+        source?: T;
         id?: T;
       };
   traits?:
@@ -384,6 +403,8 @@ export interface AnalysePersonnaliteSelect<T extends boolean = true> {
         score?: T;
         analysis?: T;
         interpretation?: T;
+        confidence?: T;
+        confidenceReason?: T;
         observedIndicators?:
           | T
           | {
@@ -391,6 +412,13 @@ export interface AnalysePersonnaliteSelect<T extends boolean = true> {
               id?: T;
             };
         id?: T;
+      };
+  emotionalProfile?:
+    | T
+    | {
+        dominantEmotion?: T;
+        emotionalStability?: T;
+        emotionalSummary?: T;
       };
   overview?: T;
   dominantStrengths?: T;

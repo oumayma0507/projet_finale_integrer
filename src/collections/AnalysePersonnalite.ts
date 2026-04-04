@@ -12,12 +12,9 @@ export const AnalysePersonnalite: CollectionConfig = {
     group: 'Entretiens',
   },
   access: {
-    // Chaque étudiant ne voit que ses propres analyses
     read: ({ req: { user } }) => {
       if (!user) return false
-      // Les admins voient tout
       if (user.role === 'admin') return true
-      // Les étudiants ne voient que leurs analyses
       return { user: { equals: user.id } }
     },
     create: () => true,
@@ -44,7 +41,6 @@ export const AnalysePersonnalite: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       required: true,
-      admin: { description: 'Étudiant concerné' },
     },
     {
       name: 'date',
@@ -66,15 +62,14 @@ export const AnalysePersonnalite: CollectionConfig = {
     {
       name: 'sessionId',
       type: 'text',
-      admin: { description: 'ID de session n8n' },
     },
 
-    // ── CONVERSATION COMPLÈTE ──
+    // ── CONVERSATION COMPLÈTE (avec émotions) ──
     {
       name: 'conversation',
       type: 'array',
       label: 'Conversation',
-      admin: { description: 'Historique complet de l\'entretien' },
+      admin: { description: 'Historique complet avec analyse émotionnelle' },
       fields: [
         {
           name: 'role',
@@ -93,19 +88,48 @@ export const AnalysePersonnalite: CollectionConfig = {
         {
           name: 'time',
           type: 'text',
-          admin: { description: 'Heure du message (ex: 22:30)' },
+        },
+        {
+          name: 'emotion',
+          type: 'select',
+          admin: { description: 'Émotion détectée (réponses étudiant uniquement)' },
+          options: [
+            { label: '😊 Joie', value: 'joie' },
+            { label: '😟 Anxiété', value: 'anxiete' },
+            { label: '😐 Neutre', value: 'neutre' },
+            { label: '😠 Frustration', value: 'frustration' },
+            { label: '🤔 Hésitation', value: 'hesitation' },
+            { label: '😌 Confiance', value: 'confiance' },
+            { label: '😢 Tristesse', value: 'tristesse' },
+            { label: '🤗 Enthousiasme', value: 'enthousiasme' },
+          ],
+        },
+        {
+          name: 'emotionScore',
+          type: 'number',
+          min: -1,
+          max: 1,
+          admin: { description: 'Score émotionnel : -1 (négatif) à 1 (positif)' },
+        },
+        {
+          name: 'source',
+          type: 'select',
+          options: [
+            { label: 'Texte', value: 'text' },
+            { label: 'Voix', value: 'voice' },
+          ],
+          defaultValue: 'text',
         },
       ],
     },
 
-    // ── TRAITS BIG FIVE ──
+    // ── TRAITS BIG FIVE (avec confiance par trait) ──
     {
       name: 'traits',
       type: 'array',
       label: 'Traits Big Five (OCEAN)',
       minRows: 5,
       maxRows: 5,
-      admin: { description: 'Les 5 dimensions de personnalité' },
       fields: [
         {
           name: 'name',
@@ -125,17 +149,30 @@ export const AnalysePersonnalite: CollectionConfig = {
           required: true,
           min: 1,
           max: 10,
-          admin: { description: 'Score de 1 à 10' },
         },
         {
           name: 'analysis',
           type: 'textarea',
-          admin: { description: 'Analyse détaillée du trait' },
         },
         {
           name: 'interpretation',
           type: 'textarea',
-          admin: { description: 'Interprétation clinique' },
+        },
+        {
+          name: 'confidence',
+          type: 'select',
+          admin: { description: 'Niveau de confiance pour ce trait' },
+          options: [
+            { label: '🟢 Élevé', value: 'eleve' },
+            { label: '🟡 Moyen', value: 'moyen' },
+            { label: '🔴 Faible', value: 'faible' },
+          ],
+          defaultValue: 'moyen',
+        },
+        {
+          name: 'confidenceReason',
+          type: 'text',
+          admin: { description: 'Justification du niveau de confiance' },
         },
         {
           name: 'observedIndicators',
@@ -143,37 +180,43 @@ export const AnalysePersonnalite: CollectionConfig = {
           label: 'Indicateurs observés',
           maxRows: 5,
           fields: [
-            {
-              name: 'indicator',
-              type: 'text',
-            },
+            { name: 'indicator', type: 'text' },
           ],
         },
       ],
     },
 
-    // ── RÉSUMÉ & SYNTHÈSE ──
+    // ── PROFIL ÉMOTIONNEL GLOBAL ──
     {
-      name: 'overview',
-      type: 'textarea',
-      label: 'Vue d\'ensemble',
-      admin: { description: 'Résumé exécutif de l\'analyse' },
+      name: 'emotionalProfile',
+      type: 'group',
+      label: 'Profil émotionnel',
+      fields: [
+        {
+          name: 'dominantEmotion',
+          type: 'text',
+          admin: { description: 'Émotion dominante pendant l\'entretien' },
+        },
+        {
+          name: 'emotionalStability',
+          type: 'number',
+          min: 1,
+          max: 10,
+          admin: { description: '1=très variable, 10=très stable' },
+        },
+        {
+          name: 'emotionalSummary',
+          type: 'textarea',
+          admin: { description: 'Résumé du parcours émotionnel' },
+        },
+      ],
     },
-    {
-      name: 'dominantStrengths',
-      type: 'textarea',
-      label: 'Forces dominantes',
-    },
-    {
-      name: 'watchPoints',
-      type: 'textarea',
-      label: 'Points de vigilance',
-    },
-    {
-      name: 'relationalStyle',
-      type: 'textarea',
-      label: 'Style relationnel',
-    },
+
+    // ── RÉSUMÉ ──
+    { name: 'overview', type: 'textarea', label: 'Vue d\'ensemble' },
+    { name: 'dominantStrengths', type: 'textarea', label: 'Forces dominantes' },
+    { name: 'watchPoints', type: 'textarea', label: 'Points de vigilance' },
+    { name: 'relationalStyle', type: 'textarea', label: 'Style relationnel' },
 
     // ── RECOMMANDATIONS ──
     {
@@ -182,19 +225,11 @@ export const AnalysePersonnalite: CollectionConfig = {
       label: 'Recommandations',
       maxRows: 5,
       fields: [
-        {
-          name: 'text',
-          type: 'textarea',
-          required: true,
-        },
+        { name: 'text', type: 'textarea', required: true },
       ],
     },
 
     // ── CONCLUSION ──
-    {
-      name: 'conclusion',
-      type: 'textarea',
-      label: 'Conclusion générale',
-    },
+    { name: 'conclusion', type: 'textarea', label: 'Conclusion générale' },
   ],
 }

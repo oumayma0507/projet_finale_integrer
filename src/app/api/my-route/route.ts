@@ -1,29 +1,132 @@
 // src/app/api/my-route/route.ts
-const N8N_URL = process.env.N8N_CHAT_URL || 'http://localhost:5678/webhook-test/37ca67a2-4866-486c-a943-5283183e90a7'
+
+import { promises as fs } from 'fs'
+import path from 'path'
+
+const N8N_URL = process.env.N8N_CHAT_URL || 'http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7'
 const GOOGLE_STT_KEY = process.env.GOOGLE_STT_KEY || ''
 const GOOGLE_TTS_KEY = process.env.GOOGLE_TTS_KEY || ''
+const GROQ_API_KEY = process.env.GROQ_API_KEY || ''
+const LOG_DIR = process.env.LOG_DIR || './logs'
 
+// ══════════════════════════════════════════════
+// ✅ LOGS STRUCTURÉS
+// ══════════════════════════════════════════════
+async function log(level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG', category: string, message: string, data?: any) {
+  const timestamp = new Date().toISOString()
+  const entry = {
+    timestamp,
+    level,
+    category,
+    message,
+    ...(data ? { data } : {})
+  }
+
+  // Console
+  const prefix = level === 'ERROR' ? '❌' : level === 'WARN' ? '⚠️' : level === 'DEBUG' ? '🔍' : '✅'
+  console.log(`${prefix} [${category}] ${message}`, data ? JSON.stringify(data).substring(0, 200) : '')
+
+  // Fichier
+  try {
+    await fs.mkdir(LOG_DIR, { recursive: true })
+    const date = timestamp.slice(0, 10)
+    const logFile = path.join(LOG_DIR, `entretien-${date}.log`)
+    await fs.appendFile(logFile, JSON.stringify(entry) + '\n')
+  } catch (e) {
+    // Silencieux si écriture impossible
+  }
+}
+
+// ══════════════════════════════════════════════
+// ✅ FETCH AVEC TIMEOUT + RETRY
+// ══════════════════════════════════════════════
+async function fetchWithRetry(
+  url: string,
+  options: RequestInit,
+  config: { maxRetries?: number, timeoutMs?: number, label?: string } = {}
+): Promise<Response> {
+  const { maxRetries = 2, timeoutMs = 45000, label = 'fetch' } = config
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), timeoutMs)
+
+      const startTime = Date.now()
+      const resp = await fetch(url, { ...options, signal: controller.signal })
+      clearTimeout(timer)
+      const duration = Date.now() - startTime
+
+      await log('DEBUG', label, `Réponse en ${duration}ms (tentative ${attempt + 1})`, {
+        status: resp.status,
+        duration,
+        attempt: attempt + 1
+      })
+
+      if (resp.ok) return resp
+
+      // Erreur serveur → retry
+      if (resp.status >= 500 && attempt < maxRetries) {
+        const waitMs = 1000 * (attempt + 1)
+        await log('WARN', label, `Erreur ${resp.status}, retry dans ${waitMs}ms...`)
+        await new Promise(r => setTimeout(r, waitMs))
+        continue
+      }
+
+      return resp
+
+    } catch (err: any) {
+      if (err.name === 'AbortError') {
+        await log('WARN', label, `Timeout après ${timeoutMs}ms (tentative ${attempt + 1}/${maxRetries + 1})`)
+        if (attempt < maxRetries) {
+          const waitMs = 2000 * (attempt + 1)
+          await log('INFO', label, `Retry dans ${waitMs}ms...`)
+          await new Promise(r => setTimeout(r, waitMs))
+          continue
+        }
+        throw new Error(`Timeout après ${maxRetries + 1} tentatives (${timeoutMs}ms chacune)`)
+      }
+      throw err
+    }
+  }
+  throw new Error(`Échec après ${maxRetries + 1} tentatives`)
+}
+
+// ══════════════════════════════════════════════
+// ROUTE PRINCIPALE
+// ══════════════════════════════════════════════
 export const OPTIONS = async () => new Response(null, { status: 204, headers: corsHeaders() })
 
 export const POST = async (request: Request) => {
+  const requestId = Date.now().toString(36)
+
   try {
     const body = await request.json()
     const { textMessage, audioBase64, sessionId, sttOnly } = body
 
-    console.log('[DEBUG] Body reçu:', JSON.stringify({
+    await log('INFO', 'REQUEST', `Requête ${requestId}`, {
       sessionId, sttOnly, hasAudio: !!audioBase64,
       audioSize: audioBase64 ? audioBase64.length : 0,
-      textMessage: textMessage || ''
-    }))
+      textMessage: (textMessage || '').substring(0, 100)
+    })
 
     // ── MODE STT ONLY ──
     if (sttOnly === true && audioBase64) {
       try {
         const userText = await googleSTT(audioBase64)
-        console.log('[STT] Transcription réussie:', userText)
-        return Response.json({ userText }, { status: 200, headers: corsHeaders() })
-      } catch (err) {
-        console.error('[STT] Erreur:', err)
+        await log('INFO', 'STT', `Transcription réussie`, { text: userText })
+
+        const emotion = await analyzeEmotion(userText)
+        await log('INFO', 'EMOTION', `Détectée: ${emotion.label}`, { score: emotion.score })
+
+        return Response.json({
+          userText,
+          emotion: emotion.label,
+          emotionScore: emotion.score,
+          source: 'voice'
+        }, { status: 200, headers: corsHeaders() })
+      } catch (err: any) {
+        await log('ERROR', 'STT', err.message)
         return Response.json(
           { error: 'Erreur de transcription. Parlez plus fort ou plus longtemps.' },
           { status: 500, headers: corsHeaders() }
@@ -37,34 +140,43 @@ export const POST = async (request: Request) => {
       return Response.json({ error: 'Message vide.' }, { status: 400, headers: corsHeaders() })
     }
 
+    // Analyser l'émotion
+    let emotion = { label: 'neutre', score: 0 }
+    try {
+      emotion = await analyzeEmotion(userText)
+      await log('INFO', 'EMOTION', `${emotion.label} (${emotion.score})`, { text: userText.substring(0, 50) })
+    } catch (err: any) {
+      await log('WARN', 'EMOTION', `Erreur non bloquante: ${err.message}`)
+    }
+
     let iaText = ''
     let isFinished = false
     let analysisData: any = null
 
-    // ── APPEL N8N ──
+    // ── APPEL N8N AVEC RETRY ──
     try {
-      console.log('[n8n] Appel vers:', N8N_URL)
-      const n8nResp = await fetch(N8N_URL, {
+      await log('INFO', 'N8N', `Appel vers n8n`, { url: N8N_URL, sessionId })
+
+      const n8nResp = await fetchWithRetry(N8N_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chatInput: userText,
           sessionId: sessionId || 'session_default'
         }),
-      })
+      }, { maxRetries: 2, timeoutMs: 45000, label: 'N8N' })
 
       if (!n8nResp.ok) {
         const errBody = await n8nResp.text()
-        console.error('[n8n] Statut:', n8nResp.status, 'Body:', errBody)
+        await log('ERROR', 'N8N', `Statut ${n8nResp.status}`, { body: errBody.substring(0, 200) })
         throw new Error(`n8n statut ${n8nResp.status}`)
       }
 
-      // ✅ Lire en texte brut d'abord, puis tenter le parsing JSON
       const n8nRaw = await n8nResp.text()
-      console.log('[n8n] Réponse brute (500 chars):', n8nRaw.substring(0, 500))
+      await log('DEBUG', 'N8N', `Réponse brute`, { length: n8nRaw.length, preview: n8nRaw.substring(0, 300) })
 
       if (!n8nRaw || n8nRaw.trim() === '') {
-        console.error('[n8n] Réponse vide !')
+        await log('ERROR', 'N8N', 'Réponse vide')
         throw new Error('n8n a renvoyé une réponse vide')
       }
 
@@ -72,130 +184,155 @@ export const POST = async (request: Request) => {
       try {
         n8nData = JSON.parse(n8nRaw)
       } catch (parseErr) {
-        console.warn('[n8n] Réponse non-JSON, traitement en texte brut')
+        await log('WARN', 'N8N', 'Réponse non-JSON')
         n8nData = { output: n8nRaw.trim() }
       }
 
-      console.log('[n8n] Clés reçues:', Object.keys(n8nData))
-
-      // ── Extraire le texte de réponse ──
       const rawText = n8nData.output || n8nData.text || n8nData.message || ''
       isFinished = rawText.includes('[FIN]') || n8nData.isFinished === true
       iaText = rawText.replace(/\[FIN\]/g, '').trim()
 
-      // ── ✅ Extraire l'analyse Big Five (gestion robuste) ──
       analysisData = extractAnalysisData(n8nData)
 
-      console.log('[n8n] iaText:', iaText.substring(0, 80))
-      console.log('[n8n] isFinished:', isFinished)
-      console.log('[n8n] analysisData présent:', !!analysisData)
-      if (analysisData) {
-        console.log('[n8n] ✅ Analyse Big Five — clés:', Object.keys(analysisData))
-        console.log('[n8n] ✅ Nombre de traits:', analysisData.traits?.length || 0)
-      }
+      await log('INFO', 'N8N', `Réponse traitée`, {
+        iaText: iaText.substring(0, 80),
+        isFinished,
+        hasAnalysis: !!analysisData,
+        traitsCount: analysisData?.traits?.length || 0
+      })
 
-    } catch (err) {
-      console.error('[n8n] Erreur:', err)
+    } catch (err: any) {
+      await log('ERROR', 'N8N', err.message, { requestId })
       return Response.json(
         { error: 'Erreur n8n. Vérifiez que le workflow est actif.' },
         { status: 502, headers: corsHeaders() }
       )
     }
 
-    // ── TTS (uniquement si pas fin d'entretien, pour éviter de lire le message de fin) ──
+    // ── TTS ──
     let audioBase64Response: string | null = null
     if (iaText && !isFinished) {
       try {
         audioBase64Response = await googleTTS(iaText)
-        console.log('[TTS] Audio généré avec succès')
-      } catch (err) {
-        console.warn('[TTS] Erreur (non bloquante):', err)
+        await log('INFO', 'TTS', 'Audio généré')
+      } catch (err: any) {
+        await log('WARN', 'TTS', `Erreur non bloquante: ${err.message}`)
       }
     }
 
-    // ── Réponse finale ──
+    // ── Réponse ──
     const responsePayload: any = {
       userText,
       iaText,
       audioBase64: audioBase64Response,
       isFinished,
+      emotion: emotion.label,
+      emotionScore: emotion.score,
     }
 
-    // ✅ N'inclure analysisData QUE si elle est valide et non-null
     if (isFinished && analysisData && typeof analysisData === 'object') {
       responsePayload.analysisData = analysisData
       responsePayload.messageType = 'analysis'
-      console.log('[ROUTE] ✅ Envoi analysisData au frontend avec', analysisData.traits?.length || 0, 'traits')
+      await log('INFO', 'ROUTE', `✅ Analyse envoyée au frontend`, {
+        traits: analysisData.traits?.map((t: any) => `${t.name}:${t.score}`),
+        requestId
+      })
     } else if (isFinished) {
       responsePayload.analysisData = null
       responsePayload.messageType = 'end'
-      console.warn('[ROUTE] ⚠️ Fin d\'entretien SANS analysisData valide')
+      await log('WARN', 'ROUTE', 'Fin sans analysisData', { requestId })
     } else {
       responsePayload.messageType = 'chat'
     }
 
     return Response.json(responsePayload, { status: 200, headers: corsHeaders() })
 
-  } catch (err) {
-    console.error('[ROUTE] Erreur générale:', err)
+  } catch (err: any) {
+    await log('ERROR', 'ROUTE', `Erreur générale: ${err.message}`, { requestId })
     return Response.json({ error: 'Erreur serveur.' }, { status: 500, headers: corsHeaders() })
   }
 }
 
 // ══════════════════════════════════════════════
-// ✅ EXTRACTION ROBUSTE DE analysisData
+// ANALYSE D'ÉMOTION VIA GROQ
 // ══════════════════════════════════════════════
-function extractAnalysisData(n8nData: any): any {
-  // Cas 1 : analysisData est déjà un objet valide
-  if (n8nData.analysisData && typeof n8nData.analysisData === 'object' && n8nData.analysisData.traits) {
-    console.log('[EXTRACT] Cas 1 : analysisData objet direct')
-    return n8nData.analysisData
+async function analyzeEmotion(text: string): Promise<{ label: string, score: number }> {
+  if (!GROQ_API_KEY || text.length < 3) {
+    return { label: 'neutre', score: 0 }
   }
 
-  // Cas 2 : analysisData est une string JSON
+  try {
+    const resp = await fetchWithRetry('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${GROQ_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'llama-3.1-8b-instant',
+        max_tokens: 50,
+        temperature: 0,
+        messages: [
+          {
+            role: 'system',
+            content: `Analyse l'émotion de ce texte. Réponds UNIQUEMENT en JSON : {"emotion":"X","score":Y}
+Émotions possibles : joie, anxiete, neutre, frustration, hesitation, confiance, tristesse, enthousiasme
+Score : nombre entre -1 (très négatif) et 1 (très positif), 0 = neutre.
+Pas de markdown, pas de texte, juste le JSON.`
+          },
+          { role: 'user', content: text }
+        ],
+      }),
+    }, { maxRetries: 1, timeoutMs: 10000, label: 'EMOTION' })
+
+    if (!resp.ok) return { label: 'neutre', score: 0 }
+
+    const data = await resp.json()
+    const raw = data.choices?.[0]?.message?.content || ''
+    const cleaned = raw.replace(/```json/gi, '').replace(/```/g, '').trim()
+
+    const first = cleaned.indexOf('{')
+    const last = cleaned.lastIndexOf('}')
+    if (first !== -1 && last > first) {
+      const parsed = JSON.parse(cleaned.substring(first, last + 1))
+      return {
+        label: parsed.emotion || 'neutre',
+        score: Math.max(-1, Math.min(1, Number(parsed.score || 0)))
+      }
+    }
+    return { label: 'neutre', score: 0 }
+  } catch (err) {
+    return { label: 'neutre', score: 0 }
+  }
+}
+
+// ══════════════════════════════════════════════
+// EXTRACTION ROBUSTE DE analysisData
+// ══════════════════════════════════════════════
+function extractAnalysisData(n8nData: any): any {
+  if (n8nData.analysisData && typeof n8nData.analysisData === 'object' && n8nData.analysisData.traits) {
+    return n8nData.analysisData
+  }
   if (n8nData.analysisData && typeof n8nData.analysisData === 'string') {
     try {
       const cleaned = n8nData.analysisData
-        .replace(/^```json\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .replace(/[\x00-\x1F\x7F]/g, ' ')
-        .trim()
-      const parsed = JSON.parse(cleaned)
-      if (parsed && parsed.traits) {
-        console.log('[EXTRACT] Cas 2 : analysisData string JSON parsée')
-        return parsed
+        .replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim()
+      const first = cleaned.indexOf('{')
+      const last = cleaned.lastIndexOf('}')
+      if (first !== -1 && last > first) {
+        const parsed = JSON.parse(cleaned.substring(first, last + 1))
+        if (parsed && parsed.traits) return parsed
       }
-    } catch (e) {
-      console.warn('[EXTRACT] Cas 2 échoué:', (e as Error).message)
-    }
+    } catch (e) {}
   }
-
-  // Cas 3 : l'analyse est imbriquée dans une autre clé
-  for (const key of ['analysis', 'report', 'result', 'data', 'bigfive', 'big_five']) {
+  for (const key of ['analysis', 'report', 'result', 'data', 'bigfive']) {
     const val = n8nData[key]
-    if (val && typeof val === 'object' && val.traits) {
-      console.log(`[EXTRACT] Cas 3 : trouvé dans clé "${key}"`)
-      return val
-    }
+    if (val && typeof val === 'object' && val.traits) return val
     if (val && typeof val === 'string') {
-      try {
-        const parsed = JSON.parse(val)
-        if (parsed && parsed.traits) {
-          console.log(`[EXTRACT] Cas 3 : parsé depuis clé string "${key}"`)
-          return parsed
-        }
-      } catch (_) {}
+      try { const p = JSON.parse(val); if (p && p.traits) return p } catch (_) {}
     }
   }
-
-  // Cas 4 : la réponse n8n elle-même contient les traits (structure plate)
-  if (n8nData.traits && Array.isArray(n8nData.traits)) {
-    console.log('[EXTRACT] Cas 4 : traits à la racine de n8nData')
-    return n8nData
-  }
-
-  console.warn('[EXTRACT] ❌ Aucune analysisData trouvée')
+  if (n8nData.traits && Array.isArray(n8nData.traits)) return n8nData
   return null
 }
 
@@ -204,14 +341,11 @@ function extractAnalysisData(n8nData: any): any {
 // ══════════════════════════════════════════════
 async function googleSTT(audioBase64: string): Promise<string> {
   const cleanBase64 = audioBase64.replace(/^data:audio\/[^;]+;base64,/, '')
-  console.log('[STT] Taille audio:', cleanBase64.length, 'chars')
-
-  const models = ['latest_long', 'latest_short', 'default', 'phone_call', 'video']
+  const models = ['latest_long', 'latest_short', 'default']
 
   for (const model of models) {
     try {
-      console.log(`[STT] Essai modèle "${model}"...`)
-      const resp = await fetch(
+      const resp = await fetchWithRetry(
         `https://speech.googleapis.com/v1/speech:recognize?key=${GOOGLE_STT_KEY}`,
         {
           method: 'POST',
@@ -229,28 +363,16 @@ async function googleSTT(audioBase64: string): Promise<string> {
             },
             audio: { content: cleanBase64 },
           }),
-        }
+        },
+        { maxRetries: 0, timeoutMs: 15000, label: 'STT' }
       )
-
-      if (!resp.ok) {
-        const errText = await resp.text()
-        console.warn(`[STT] Modèle "${model}" échoué (${resp.status}):`, errText.substring(0, 120))
-        continue
-      }
-
+      if (!resp.ok) continue
       const data = await resp.json()
       const transcript = data.results
         ?.map((r: any) => r.alternatives?.[0]?.transcript || '')
         .join(' ').trim()
-
-      if (transcript) {
-        console.log(`[STT] ✅ Succès modèle "${model}": "${transcript}"`)
-        return transcript
-      }
-      console.warn(`[STT] Modèle "${model}": réponse vide`)
-    } catch (err) {
-      console.warn(`[STT] Erreur modèle "${model}":`, err)
-    }
+      if (transcript) return transcript
+    } catch (err) {}
   }
   throw new Error('Transcription impossible — parlez plus fort (min 3 secondes)')
 }
@@ -259,7 +381,7 @@ async function googleSTT(audioBase64: string): Promise<string> {
 // GOOGLE TTS
 // ══════════════════════════════════════════════
 async function googleTTS(text: string): Promise<string> {
-  const resp = await fetch(
+  const resp = await fetchWithRetry(
     `https://texttospeech.googleapis.com/v1/text:synthesize?key=${GOOGLE_TTS_KEY}`,
     {
       method: 'POST',
@@ -269,7 +391,8 @@ async function googleTTS(text: string): Promise<string> {
         voice: { languageCode: 'fr-FR', name: 'fr-FR-Wavenet-D', ssmlGender: 'MALE' },
         audioConfig: { audioEncoding: 'MP3', speakingRate: 1.0, pitch: 0 },
       }),
-    }
+    },
+    { maxRetries: 1, timeoutMs: 15000, label: 'TTS' }
   )
   if (!resp.ok) throw new Error(`Google TTS ${resp.status}`)
   const data = await resp.json()
