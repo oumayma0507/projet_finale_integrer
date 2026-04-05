@@ -1,0 +1,8 @@
+{"timestamp":"2026-04-05T18:01:14.618Z","level":"INFO","category":"REQUEST","message":"Requête mnm2ic8o","data":{"sessionId":"session_1775383029058","hasAudio":false,"audioSize":0,"textMessage":"Bonjour, je suis prêt pour l'entretien."}}
+{"timestamp":"2026-04-05T18:01:14.625Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"Bonjour, je suis prêt pour l'entretien."}}
+{"timestamp":"2026-04-05T18:01:14.630Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775383029058"}}
+{"timestamp":"2026-04-05T18:01:15.435Z","level":"DEBUG","category":"N8N","message":"Réponse en 801ms (tentative 1)","data":{"status":200,"duration":801,"attempt":1}}
+{"timestamp":"2026-04-05T18:01:15.437Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":89,"preview":"{\"output\":\"Bonjour, je suis votre assistant entretien. On commence ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-05T18:01:15.441Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"Bonjour, je suis votre assistant entretien. On commence ?","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-05T18:01:16.053Z","level":"DEBUG","category":"TTS","message":"Réponse en 610ms (tentative 1)","data":{"status":200,"duration":610,"attempt":1}}
+{"timestamp":"2026-04-05T18:01:16.164Z","level":"INFO","category":"TTS","message":"Audio généré"}

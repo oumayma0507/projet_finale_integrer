@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DreamScope — Analyse de Rêves IA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0f0a1e;
+      --bg-card: rgba(255,255,255,0.04);
+      --bg-card-hover: rgba(255,255,255,0.07);
+      --accent-1: #7c5bf5;
+      --accent-2: #a78bfa;
+      --accent-3: #c4b5fd;
+      --accent-glow: rgba(124,91,245,0.25);
+      --surface: rgba(124,91,245,0.08);
+      --text-primary: #f1eeff;
+      --text-secondary: #a99dc7;
+      --text-muted: #6b5f85;
+      --border: rgba(124,91,245,0.15);
+      --border-active: rgba(124,91,245,0.4);
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      top: -40%; left: -20%;
+      width: 80%; height: 80%;
+      background: radial-gradient(ellipse, rgba(124,91,245,0.12) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -30%; right: -10%;
+      width: 60%; height: 60%;
+      background: radial-gradient(ellipse, rgba(167,139,250,0.08) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+    .app-layout {
+      display: grid;
+      grid-template-columns: 72px 1fr 420px;
+      height: 100vh;
+      position: relative; z-index: 1;
+    }
+    .sidebar {
+      background: rgba(15,10,30,0.8);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 20px 0; gap: 8px;
+      backdrop-filter: blur(20px);
+    }
+    .sidebar-logo {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px var(--accent-glow);
+    }
+    .sidebar-btn {
+      width: 44px; height: 44px; border: none; background: transparent;
+      border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; font-size: 20px;
+    }
+    .sidebar-btn:hover, .sidebar-btn.active { background: var(--surface); color: var(--accent-2); }
+    .sidebar-btn.active { box-shadow: inset 3px 0 0 var(--accent-1); }
+    .main-area { display: flex; flex-direction: column; height: 100vh; }
+    .main-header {
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      background: rgba(15,10,30,0.5);
+    }
+    .main-header h1 {
+      font-family: 'Playfair Display', serif; font-size: 24px;
+      background: linear-gradient(135deg, var(--text-primary), var(--accent-3));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .main-header p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 24px 32px;
+      display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth;
+    }
+    .chat-messages::-webkit-scrollbar { width: 6px; }
+    .chat-messages::-webkit-scrollbar-track { background: transparent; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .msg { max-width: 85%; animation: msgIn 0.35s cubic-bezier(0.16,1,0.3,1); }
+    @keyframes msgIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    .msg-user { align-self: flex-end; }
+    .msg-user .msg-bubble {
+      background: linear-gradient(135deg, var(--accent-1), #6d4de8);
+      border-radius: var(--radius) var(--radius) 4px var(--radius);
+      color: white; box-shadow: 0 4px 24px var(--accent-glow);
+    }
+    .msg-ai { align-self: flex-start; }
+    .msg-ai .msg-bubble {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) var(--radius) 4px;
+      backdrop-filter: blur(10px);
+    }
+    .msg-bubble { padding: 14px 18px; font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-wrap: break-word; }
+    .msg-label { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .msg-user .msg-label { text-align: right; }
+    .welcome-state { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px; text-align:center; }
+    .welcome-icon {
+      width:80px; height:80px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      border-radius:24px; display:flex; align-items:center; justify-content:center;
+      font-size:36px; margin-bottom:24px;
+      box-shadow: 0 8px 40px var(--accent-glow);
+      animation: floatIcon 4s ease-in-out infinite;
+    }
+    @keyframes floatIcon { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    .welcome-state h2 { font-family:'Playfair Display',serif; font-size:28px; margin-bottom:12px; }
+    .welcome-state p { color:var(--text-secondary); max-width:420px; line-height:1.6; font-size:14px; }
+    .welcome-tips { display:flex; gap:12px; margin-top:28px; flex-wrap:wrap; justify-content:center; }
+    .welcome-tip {
+      background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm);
+      padding:10px 16px; font-size:13px; color:var(--text-secondary); cursor:pointer; transition:all 0.2s;
+    }
+    .welcome-tip:hover { background:var(--bg-card-hover); border-color:var(--border-active); color:var(--text-primary); }
+    .chat-input-area { padding:16px 32px 24px; border-top:1px solid var(--border); background:rgba(15,10,30,0.6); backdrop-filter:blur(20px); }
+    .input-wrapper {
+      display:flex; align-items:flex-end; gap:12px;
+      background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+      padding:12px 16px; transition:border-color 0.3s, box-shadow 0.3s;
+    }
+    .input-wrapper:focus-within { border-color:var(--accent-1); box-shadow:0 0 0 3px var(--accent-glow); }
+    .input-wrapper textarea {
+      flex:1; background:none; border:none; color:var(--text-primary);
+      font-family:'DM Sans',sans-serif; font-size:14px; line-height:1.5;
+      resize:none; max-height:120px; outline:none;
+    }
+    .input-wrapper textarea::placeholder { color:var(--text-muted); }
+    .send-btn {
+      width:40px; height:40px; border:none;
+      background:linear-gradient(135deg, var(--accent-1), #6d4de8);
+      border-radius:var(--radius-sm); color:white; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      font-size:18px; transition:transform 0.15s, box-shadow 0.2s; flex-shrink:0;
+    }
+    .send-btn:hover { transform:scale(1.05); box-shadow:0 4px 20px var(--accent-glow); }
+    .send-btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+    .input-hint { font-size:11px; color:var(--text-muted); margin-top:8px; text-align:center; }
+    .right-panel {
+      border-left:1px solid var(--border); background:rgba(15,10,30,0.6);
+      backdrop-filter:blur(20px); display:flex; flex-direction:column; height:100vh; overflow-y:auto;
+    }
+    .right-header { padding:20px 24px; border-bottom:1px solid var(--border); }
+    .right-header h2 { font-family:'Playfair Display',serif; font-size:18px; }
+    .video-section { padding:20px 24px; }
+    .video-section h3 { font-size:13px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:12px; font-weight:600; }
+    .video-container {
+      width:100%; aspect-ratio:16/9;
+      background:var(--bg-card); border:1px solid var(--border);
+      border-radius:var(--radius); overflow:hidden;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .video-container video { width:100%; height:100%; object-fit:cover; border-radius:var(--radius); }
+    .video-placeholder { text-align:center; color:var(--text-muted); padding:20px; }
+    .video-placeholder .icon { font-size:40px; margin-bottom:12px; opacity:0.5; }
+    .video-placeholder p { font-size:13px; line-height:1.5; }
+    .video-loading { display:none; flex-direction:column; align-items:center; gap:16px; }
+    .video-loading.active { display:flex; }
+    .video-loading .spinner {
+      width:40px; height:40px; border:3px solid var(--border);
+      border-top-color:var(--accent-1); border-radius:50%; animation:spin 1s linear infinite;
+    }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    .video-loading p { font-size:13px; color:var(--text-secondary); }
+    .video-loading .poll-count { font-size:11px; color:var(--text-muted); }
+    .analysis-section { padding:0 24px 24px; display:flex; flex-direction:column; gap:12px; }
+    .analysis-section h3 { font-size:13px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); font-weight:600; margin-top:8px; }
+    .stat-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; transition:all 0.2s; }
+    .stat-card:hover { background:var(--bg-card-hover); }
+    .stat-label { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+    .stat-value { font-size:15px; font-weight:600; color:var(--text-primary); }
+    .stress-bar { height:6px; background:rgba(255,255,255,0.06); border-radius:3px; margin-top:8px; overflow:hidden; }
+    .stress-bar-fill { height:100%; border-radius:3px; transition:width 1s ease; background:linear-gradient(90deg, var(--success), var(--warning), var(--danger)); }
+    .themes-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .theme-tag { background:var(--surface); color:var(--accent-3); padding:4px 10px; border-radius:20px; font-size:12px; font-weight:500; }
+    .status-bar { margin-top:auto; padding:16px 24px; border-top:1px solid var(--border); display:flex; align-items:center; gap:8px; }
+    .status-dot { width:8px; height:8px; border-radius:50%; background:var(--text-muted); transition:background 0.3s; }
+    .status-dot.connected { background:var(--success); }
+    .status-dot.processing { background:var(--accent-1); animation:pulse 1.5s ease infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .status-text { font-size:12px; color:var(--text-muted); }
+    .typing-indicator { display:none; align-self:flex-start; padding:14px 18px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius) var(--radius) var(--radius) 4px; }
+    .typing-indicator.active { display:flex; gap:4px; align-items:center; }
+    .typing-indicator span { width:7px; height:7px; background:var(--accent-2); border-radius:50%; animation:typingBounce 1.4s ease infinite; }
+    .typing-indicator span:nth-child(2) { animation-delay:0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay:0.4s; }
+    @keyframes typingBounce { 0%,60%,100%{transform:translateY(0);opacity:0.3} 30%{transform:translateY(-6px);opacity:1} }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <nav class="sidebar">
+    <div class="sidebar-logo">D</div>
+    <button class="sidebar-btn active" title="Analyse de rêve">🌙</button>
+    <button class="sidebar-btn" title="Historique">📋</button>
+    <button class="sidebar-btn" title="Statistiques">📊</button>
+    <button class="sidebar-btn" title="Paramètres" style="margin-top:auto">⚙️</button>
+  </nav>
+  <main class="main-area">
+    <div class="main-header">
+      <h1>Analyse de Rêves</h1>
+      <p>Racontez votre rêve et recevez une analyse psychologique complète</p>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="welcome-state" id="welcomeState">
+        <div class="welcome-icon">🌙</div>
+        <h2>Bienvenue dans DreamScope</h2>
+        <p>Décrivez votre rêve en détail — les lieux, les émotions, les personnes ou objets présents. L'IA analysera votre récit pour en révéler les significations.</p>
+        <div class="welcome-tips">
+          <div class="welcome-tip" onclick="useSuggestion('J\'ai rêvé que je passais un examen mais je ne trouvais pas la salle de classe et je courais partout dans les couloirs en panique')">💭 Examen stressant</div>
+          <div class="welcome-tip" onclick="useSuggestion('J\'ai rêvé que je volais au-dessus d\'une forêt immense avec des arbres lumineux, je me sentais libre et heureux')">🦋 Rêve de vol</div>
+          <div class="welcome-tip" onclick="useSuggestion('J\'ai rêvé que j\'étais poursuivi dans un labyrinthe sombre par une ombre, j\'avais très peur et je ne trouvais pas la sortie')">🌀 Poursuite</div>
+        </div>
+      </div>
+      <div class="typing-indicator" id="typingIndicator"><span></span><span></span><span></span></div>
+    </div>
+    <div class="chat-input-area">
+      <div class="input-wrapper">
+        <textarea id="dreamInput" rows="1" placeholder="Décrivez votre rêve ici..." onkeydown="handleKeydown(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendDream()" title="Envoyer">➤</button>
+      </div>
+      <div class="input-hint">Appuyez sur Entrée pour envoyer · Shift+Entrée pour un saut de ligne</div>
+    </div>
+  </main>
+  <aside class="right-panel">
+    <div class="right-header"><h2>Résultats</h2></div>
+    <div class="video-section">
+      <h3>🎬 Vidéo du rêve</h3>
+      <div class="video-container" id="videoContainer">
+        <div class="video-placeholder" id="videoPlaceholder">
+          <div class="icon">🎬</div>
+          <p>La vidéo de votre rêve apparaîtra ici après l'analyse</p>
+        </div>
+        <div class="video-loading" id="videoLoading">
+          <div class="spinner"></div>
+          <p>Génération de la vidéo en cours...</p>
+          <span class="poll-count" id="pollCount"></span>
+        </div>
+        <video id="dreamVideo" controls style="display:none"></video>
+      </div>
+    </div>
+    <div class="analysis-section" id="analysisSection">
+      <h3>📊 Résumé de l'analyse</h3>
+      <div class="stat-card" id="stressCard" style="display:none">
+        <div class="stat-label">Niveau de stress</div>
+        <div class="stat-value" id="stressLevel">—</div>
+        <div class="stress-bar"><div class="stress-bar-fill" id="stressBarFill" style="width:0%"></div></div>
+      </div>
+      <div class="stat-card" id="themesCard" style="display:none">
+        <div class="stat-label">Thèmes psychologiques</div>
+        <div class="themes-list" id="themesList"></div>
+      </div>
+      <div class="stat-card" id="summaryCard" style="display:none">
+        <div class="stat-label">Résumé du rêve</div>
+        <div class="stat-value" id="dreamSummary" style="font-size:13px;font-weight:400;line-height:1.6">—</div>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div class="status-dot" id="statusDot"></div>
+      <span class="status-text" id="statusText">Prêt</span>
+    </div>
+  </aside>
+</div>
+<script>
+const CONFIG = {
+  webhookUrl: 'http://localhost:5678/webhook/dream-analysis',
+  videoStatusUrl: 'http://localhost:5678/webhook/dream-video-status',
+  pollInterval: 10000,
+  pollMaxAttempts: 30
+};
+
+let isProcessing = false;
+let videoPollTimer = null;
+let videoPollCount = 0;
+
+function setStatus(state, text) {
+  document.getElementById('statusDot').className = 'status-dot ' + state;
+  document.getElementById('statusText').textContent = text;
+}
+
+function addMessage(content, type) {
+  const welcome = document.getElementById('welcomeState');
+  if (welcome) welcome.classList.add('hidden');
+  const container = document.getElementById('chatMessages');
+  const typing = document.getElementById('typingIndicator');
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'msg msg-' + type;
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = type === 'user' ? 'Vous' : 'DreamScope IA';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.textContent = content;
+  msgDiv.appendChild(label);
+  msgDiv.appendChild(bubble);
+  container.insertBefore(msgDiv, typing);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping(show) {
+  document.getElementById('typingIndicator').classList.toggle('active', show);
+  if (show) document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+}
+
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; }
+
+function handleKeydown(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendDream(); } }
+
+function useSuggestion(text) {
+  document.getElementById('dreamInput').value = text;
+  autoResize(document.getElementById('dreamInput'));
+  sendDream();
+}
+
+function showVideoLoading() {
+  document.getElementById('videoPlaceholder').style.display = 'none';
+  document.getElementById('videoLoading').classList.add('active');
+  document.getElementById('dreamVideo').style.display = 'none';
+}
+
+function showVideo(url) {
+  document.getElementById('videoPlaceholder').style.display = 'none';
+  document.getElementById('videoLoading').classList.remove('active');
+  const video = document.getElementById('dreamVideo');
+  video.src = url;
+  video.style.display = 'block';
+  video.load();
+}
+
+function showVideoError(msg) {
+  document.getElementById('videoLoading').classList.remove('active');
+  const ph = document.getElementById('videoPlaceholder');
+  ph.style.display = 'block';
+  ph.innerHTML = '<div class="icon">⚠️</div><p>' + (msg || 'Erreur vidéo') + '</p>';
+}
+
+function startVideoPolling() {
+  videoPollCount = 0;
+  showVideoLoading();
+  videoPollTimer = setInterval(async () => {
+    videoPollCount++;
+    document.getElementById('pollCount').textContent = 'Tentative ' + videoPollCount + '/' + CONFIG.pollMaxAttempts;
+    try {
+      const resp = await fetch(CONFIG.videoStatusUrl);
+      if (!resp.ok) throw new Error('Status ' + resp.status);
+      const data = await resp.json();
+      if (data.ready && data.videoUrl) {
+        clearInterval(videoPollTimer);
+        videoPollTimer = null;
+        showVideo(data.videoUrl);
+        setStatus('connected', 'Analyse + vidéo terminées');
+        addMessage('🎬 La vidéo de votre rêve est prête ! Regardez-la dans le panneau de droite.', 'ai');
+      }
+    } catch (err) { console.error('Poll error:', err); }
+    if (videoPollCount >= CONFIG.pollMaxAttempts) {
+      clearInterval(videoPollTimer);
+      videoPollTimer = null;
+      showVideoError('La génération de la vidéo prend plus de temps que prévu.');
+      setStatus('connected', 'Analyse terminée — vidéo en attente');
+    }
+  }, CONFIG.pollInterval);
+}
+
+function stopVideoPolling() { if (videoPollTimer) { clearInterval(videoPollTimer); videoPollTimer = null; } }
+
+function updateAnalysisPanel(data) {
+  if (data.stress_level) {
+    document.getElementById('stressCard').style.display = 'block';
+    const levels = { none:0, low:25, moderate:55, high:85 };
+    const labels = { none:'Aucun', low:'Faible', moderate:'Modéré', high:'Élevé' };
+    document.getElementById('stressLevel').textContent = labels[data.stress_level] || data.stress_level;
+    document.getElementById('stressBarFill').style.width = (levels[data.stress_level] || 0) + '%';
+  }
+  if (data.key_themes && data.key_themes.length > 0) {
+    document.getElementById('themesCard').style.display = 'block';
+    const list = document.getElementById('themesList');
+    list.innerHTML = '';
+    data.key_themes.forEach(t => { const tag = document.createElement('span'); tag.className = 'theme-tag'; tag.textContent = t; list.appendChild(tag); });
+  }
+  if (data.summary) {
+    document.getElementById('summaryCard').style.display = 'block';
+    document.getElementById('dreamSummary').textContent = data.summary;
+  }
+}
+
+async function sendDream() {
+  const input = document.getElementById('dreamInput');
+  const text = input.value.trim();
+  if (!text || isProcessing) return;
+  isProcessing = true;
+  document.getElementById('sendBtn').disabled = true;
+  stopVideoPolling();
+  // Reset video and panels
+  document.getElementById('dreamVideo').style.display = 'none';
+  document.getElementById('dreamVideo').src = '';
+  document.getElementById('videoPlaceholder').style.display = 'block';
+  document.getElementById('videoPlaceholder').innerHTML = '<div class="icon">🎬</div><p>La vidéo de votre rêve apparaîtra ici après l\'analyse</p>';
+  document.getElementById('stressCard').style.display = 'none';
+  document.getElementById('themesCard').style.display = 'none';
+  document.getElementById('summaryCard').style.display = 'none';
+  // Reset saved video URL in n8n
+  fetch('http://localhost:5678/webhook/save-dream-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ videoUrl: null })
+  }).catch(() => {});
+  addMessage(text, 'user');
+  input.value = '';
+  input.style.height = 'auto';
+  showTyping(true);
+  setStatus('processing', 'Analyse en cours...');
+  try {
+    const response = await fetch(CONFIG.webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chatInput: text })
+    });
+    if (!response.ok) throw new Error('Erreur serveur: ' + response.status);
+    const data = await response.json();
+    showTyping(false);
+    addMessage(data.output || JSON.stringify(data), 'ai');
+    if (data.stress_level || data.key_themes || data.summary) updateAnalysisPanel(data);
+    if (data.videoStatus === 'generating') {
+      setStatus('processing', 'Analyse terminée — vidéo en cours...');
+      startVideoPolling();
+    } else {
+      setStatus('connected', 'Analyse terminée');
+    }
+  } catch (err) {
+    showTyping(false);
+    addMessage('Erreur de connexion : ' + err.message + '\n\nVérifiez que n8n est démarré et le workflow est activé.', 'ai');
+    setStatus('', 'Erreur de connexion');
+  } finally {
+    isProcessing = false;
+    document.getElementById('sendBtn').disabled = false;
+  }
+}
+
+setStatus('connected', 'Prêt');
+</script>
+</body>
+</html>
