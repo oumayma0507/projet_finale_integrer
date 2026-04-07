@@ -1,0 +1,115 @@
+{"timestamp":"2026-04-06T12:54:52.793Z","level":"INFO","category":"REQUEST","message":"Requête mnn707eg","data":{"sessionId":"session_1775480089722","hasAudio":false,"audioSize":0,"textMessage":"Bonjour, je suis prêt pour l'entretien."}}
+{"timestamp":"2026-04-06T12:54:52.800Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"Bonjour, je suis prêt pour l'entretien."}}
+{"timestamp":"2026-04-06T12:54:52.803Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775480089722"}}
+{"timestamp":"2026-04-06T12:54:53.966Z","level":"DEBUG","category":"N8N","message":"Réponse en 1159ms (tentative 1)","data":{"status":200,"duration":1159,"attempt":1}}
+{"timestamp":"2026-04-06T12:54:53.971Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":89,"preview":"{\"output\":\"Bonjour, je suis votre assistant entretien. On commence ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T12:54:53.975Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"Bonjour, je suis votre assistant entretien. On commence ?","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T12:54:54.724Z","level":"DEBUG","category":"TTS","message":"Réponse en 746ms (tentative 1)","data":{"status":200,"duration":746,"attempt":1}}
+{"timestamp":"2026-04-06T12:54:54.767Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T12:54:58.022Z","level":"INFO","category":"REQUEST","message":"Requête mnn70bfp","data":{"sessionId":"session_1775480089722","hasAudio":false,"audioSize":0,"textMessage":"HI"}}
+{"timestamp":"2026-04-06T12:54:58.025Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"HI"}}
+{"timestamp":"2026-04-06T12:54:58.028Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775480089722"}}
+{"timestamp":"2026-04-06T12:54:58.841Z","level":"DEBUG","category":"N8N","message":"Réponse en 810ms (tentative 1)","data":{"status":200,"duration":810,"attempt":1}}
+{"timestamp":"2026-04-06T12:54:58.845Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":135,"preview":"{\"output\":\"Pouvez-vous vous présenter brièvement en mentionnant votre nom, votre âge, vos études et vos passions ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T12:54:58.848Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"Pouvez-vous vous présenter brièvement en mentionnant votre nom, votre âge, vos é","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T12:54:59.253Z","level":"DEBUG","category":"TTS","message":"Réponse en 402ms (tentative 1)","data":{"status":200,"duration":402,"attempt":1}}
+{"timestamp":"2026-04-06T12:54:59.316Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T12:55:04.931Z","level":"INFO","category":"REQUEST","message":"Requête mnn70grm","data":{"sessionId":"session_1775480089722","hasAudio":false,"audioSize":0,"textMessage":"HAGSHZAGS"}}
+{"timestamp":"2026-04-06T12:55:04.933Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"HAGSHZAGS"}}
+{"timestamp":"2026-04-06T12:55:04.935Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775480089722"}}
+{"timestamp":"2026-04-06T12:55:05.513Z","level":"DEBUG","category":"N8N","message":"Réponse en 576ms (tentative 1)","data":{"status":200,"duration":576,"attempt":1}}
+{"timestamp":"2026-04-06T12:55:05.516Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":195,"preview":"{\"output\":\"S'il vous plaît, répondez selon le contexte de la question. Pouvez-vous vous présenter brièvement en mentionnant votre nom, votre âge, vos études et vos passions ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T12:55:05.518Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"S'il vous plaît, répondez selon le contexte de la question. Pouvez-vous vous pré","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T12:55:06.206Z","level":"DEBUG","category":"TTS","message":"Réponse en 685ms (tentative 1)","data":{"status":200,"duration":685,"attempt":1}}
+{"timestamp":"2026-04-06T12:55:06.302Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:32:16.792Z","level":"INFO","category":"REQUEST","message":"Requête mnn8cavr","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"Bonjour, je suis prêt pour l'entretien."}}
+{"timestamp":"2026-04-06T13:32:16.805Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"Bonjour, je suis prêt pour l'entretien."}}
+{"timestamp":"2026-04-06T13:32:16.810Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:32:17.768Z","level":"DEBUG","category":"N8N","message":"Réponse en 951ms (tentative 1)","data":{"status":200,"duration":951,"attempt":1}}
+{"timestamp":"2026-04-06T13:32:17.776Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":89,"preview":"{\"output\":\"Bonjour, je suis votre assistant entretien. On commence ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:32:17.781Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"Bonjour, je suis votre assistant entretien. On commence ?","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:32:18.486Z","level":"DEBUG","category":"TTS","message":"Réponse en 699ms (tentative 1)","data":{"status":200,"duration":699,"attempt":1}}
+{"timestamp":"2026-04-06T13:32:18.544Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:32:34.183Z","level":"INFO","category":"REQUEST","message":"Requête mnn8coat","data":{"sessionId":"session_1775482326371","sttOnly":true,"hasAudio":true,"audioSize":72524,"textMessage":""}}
+{"timestamp":"2026-04-06T13:32:35.988Z","level":"DEBUG","category":"STT","message":"Réponse en 1799ms (tentative 1)","data":{"status":200,"duration":1799,"attempt":1}}
+{"timestamp":"2026-04-06T13:32:35.993Z","level":"INFO","category":"STT","message":"Transcription réussie","data":{"text":"Oui, on commence s'il vous plaît."}}
+{"timestamp":"2026-04-06T13:32:35.997Z","level":"INFO","category":"EMOTION","message":"Détectée: neutre","data":{"score":0}}
+{"timestamp":"2026-04-06T13:32:46.009Z","level":"INFO","category":"REQUEST","message":"Requête mnn8cxfd","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"Oui, on commence s'il vous plaît."}}
+{"timestamp":"2026-04-06T13:32:46.016Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"Oui, on commence s'il vous plaît."}}
+{"timestamp":"2026-04-06T13:32:46.020Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:32:46.795Z","level":"DEBUG","category":"N8N","message":"Réponse en 771ms (tentative 1)","data":{"status":200,"duration":771,"attempt":1}}
+{"timestamp":"2026-04-06T13:32:46.800Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":114,"preview":"{\"output\":\"Pouvez-vous vous présenter brièvement, nom, âge, études et ce qui vous passionne ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:32:46.803Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"Pouvez-vous vous présenter brièvement, nom, âge, études et ce qui vous passionne","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:32:47.336Z","level":"DEBUG","category":"TTS","message":"Réponse en 530ms (tentative 1)","data":{"status":200,"duration":530,"attempt":1}}
+{"timestamp":"2026-04-06T13:32:47.431Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:32:55.320Z","level":"INFO","category":"REQUEST","message":"Requête mnn8d4lz","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"hghjhb"}}
+{"timestamp":"2026-04-06T13:32:55.324Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"hghjhb"}}
+{"timestamp":"2026-04-06T13:32:55.329Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:32:56.165Z","level":"DEBUG","category":"N8N","message":"Réponse en 832ms (tentative 1)","data":{"status":200,"duration":832,"attempt":1}}
+{"timestamp":"2026-04-06T13:32:56.168Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":174,"preview":"{\"output\":\"S'il vous plaît, répondez selon le contexte de la question. Pouvez-vous vous présenter brièvement, nom, âge, études et ce qui vous passionne ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:32:56.172Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"S'il vous plaît, répondez selon le contexte de la question. Pouvez-vous vous pré","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:32:57.357Z","level":"DEBUG","category":"TTS","message":"Réponse en 1181ms (tentative 1)","data":{"status":200,"duration":1181,"attempt":1}}
+{"timestamp":"2026-04-06T13:32:57.471Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:33:13.813Z","level":"INFO","category":"REQUEST","message":"Requête mnn8divo","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"oumayma boiuzayen etudiante en informatique"}}
+{"timestamp":"2026-04-06T13:33:13.818Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"oumayma boiuzayen etudiante en informatique"}}
+{"timestamp":"2026-04-06T13:33:13.825Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:33:14.693Z","level":"DEBUG","category":"N8N","message":"Réponse en 861ms (tentative 1)","data":{"status":200,"duration":861,"attempt":1}}
+{"timestamp":"2026-04-06T13:33:14.697Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":99,"preview":"{\"output\":\"Qu'est-ce qui vous motive à poursuivre des études en informatique ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:33:14.702Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"Qu'est-ce qui vous motive à poursuivre des études en informatique ?","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:33:15.292Z","level":"DEBUG","category":"TTS","message":"Réponse en 583ms (tentative 1)","data":{"status":200,"duration":583,"attempt":1}}
+{"timestamp":"2026-04-06T13:33:15.377Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:34:24.522Z","level":"INFO","category":"REQUEST","message":"Requête mnn8f1ft","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"la pprogrammation et la resolution des problemme"}}
+{"timestamp":"2026-04-06T13:34:24.526Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"la pprogrammation et la resolution des problemme"}}
+{"timestamp":"2026-04-06T13:34:24.528Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:34:25.558Z","level":"DEBUG","category":"N8N","message":"Réponse en 1026ms (tentative 1)","data":{"status":200,"duration":1026,"attempt":1}}
+{"timestamp":"2026-04-06T13:34:25.562Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":154,"preview":"{\"output\":\"Comment gérez-vous le stress ou la frustration lorsque vous rencontrez un problème de programmation difficile à résoudre ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:34:25.565Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"Comment gérez-vous le stress ou la frustration lorsque vous rencontrez un problè","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:34:26.257Z","level":"DEBUG","category":"TTS","message":"Réponse en 689ms (tentative 1)","data":{"status":200,"duration":689,"attempt":1}}
+{"timestamp":"2026-04-06T13:34:26.362Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:34:38.623Z","level":"INFO","category":"REQUEST","message":"Requête mnn8fcbj","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"par la planification"}}
+{"timestamp":"2026-04-06T13:34:38.629Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"par la planification"}}
+{"timestamp":"2026-04-06T13:34:38.633Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:34:39.792Z","level":"DEBUG","category":"N8N","message":"Réponse en 1154ms (tentative 1)","data":{"status":200,"duration":1154,"attempt":1}}
+{"timestamp":"2026-04-06T13:34:39.799Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":176,"preview":"{\"output\":\"Vous semblez avoir une approche organisée, comment organisez-vous votre temps pour concilier les études, les loisirs et les activités sociales ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:34:39.803Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"Vous semblez avoir une approche organisée, comment organisez-vous votre temps po","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:34:40.594Z","level":"DEBUG","category":"TTS","message":"Réponse en 788ms (tentative 1)","data":{"status":200,"duration":788,"attempt":1}}
+{"timestamp":"2026-04-06T13:34:40.768Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:35:06.281Z","level":"INFO","category":"REQUEST","message":"Requête mnn8fxnt","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"jai pas de solution"}}
+{"timestamp":"2026-04-06T13:35:06.285Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"jai pas de solution"}}
+{"timestamp":"2026-04-06T13:35:06.289Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:35:08.564Z","level":"DEBUG","category":"N8N","message":"Réponse en 2271ms (tentative 1)","data":{"status":200,"duration":2271,"attempt":1}}
+{"timestamp":"2026-04-06T13:35:08.569Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":216,"preview":"{\"output\":\"S'il vous plaît, répondez selon le contexte de la question. Pouvez-vous me donner un exemple de comment vous gérez actuellement votre temps entre les études et les activités sociales ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:35:08.573Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"S'il vous plaît, répondez selon le contexte de la question. Pouvez-vous me donne","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:35:09.369Z","level":"DEBUG","category":"TTS","message":"Réponse en 792ms (tentative 1)","data":{"status":200,"duration":792,"attempt":1}}
+{"timestamp":"2026-04-06T13:35:09.678Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:35:53.054Z","level":"INFO","category":"REQUEST","message":"Requête mnn8gxr2","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"par une organisation au debut de semaine"}}
+{"timestamp":"2026-04-06T13:35:53.058Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"par une organisation au debut de semaine"}}
+{"timestamp":"2026-04-06T13:35:53.061Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:35:53.996Z","level":"DEBUG","category":"N8N","message":"Réponse en 932ms (tentative 1)","data":{"status":200,"duration":932,"attempt":1}}
+{"timestamp":"2026-04-06T13:35:53.999Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":196,"preview":"{\"output\":\"C'est un bon début, comment réagissez-vous lorsque vos plans ou votre organisation sont perturbés par des imprévus, comme une urgence ou un changement de priorité ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:35:54.004Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"C'est un bon début, comment réagissez-vous lorsque vos plans ou votre organisati","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:35:55.247Z","level":"DEBUG","category":"TTS","message":"Réponse en 1240ms (tentative 1)","data":{"status":200,"duration":1240,"attempt":1}}
+{"timestamp":"2026-04-06T13:35:55.439Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:36:10.199Z","level":"INFO","category":"REQUEST","message":"Requête mnn8haza","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"je madapte"}}
+{"timestamp":"2026-04-06T13:36:10.204Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"je madapte"}}
+{"timestamp":"2026-04-06T13:36:10.212Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:36:11.914Z","level":"DEBUG","category":"N8N","message":"Réponse en 1695ms (tentative 1)","data":{"status":200,"duration":1695,"attempt":1}}
+{"timestamp":"2026-04-06T13:36:11.918Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":267,"preview":"{\"output\":\"L'adaptabilité est importante, dans quelle mesure vous sentez-vous à l'aise pour prendre des initiatives et engager des conversations avec des personnes que vous ne connaissez pas, par exemple dans un contexte social ou professionnel ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:36:11.921Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"L'adaptabilité est importante, dans quelle mesure vous sentez-vous à l'aise pour","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:36:12.703Z","level":"DEBUG","category":"TTS","message":"Réponse en 779ms (tentative 1)","data":{"status":200,"duration":779,"attempt":1}}
+{"timestamp":"2026-04-06T13:36:12.880Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:36:32.844Z","level":"INFO","category":"REQUEST","message":"Requête mnn8hsgb","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"je communique facilement"}}
+{"timestamp":"2026-04-06T13:36:32.848Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"je communique facilement"}}
+{"timestamp":"2026-04-06T13:36:32.851Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:36:33.665Z","level":"DEBUG","category":"N8N","message":"Réponse en 812ms (tentative 1)","data":{"status":200,"duration":812,"attempt":1}}
+{"timestamp":"2026-04-06T13:36:33.669Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":217,"preview":"{\"output\":\"C'est une bonne qualité, comment gérez-vous les situations où vous êtes en désaccord avec quelqu'un, par exemple un ami ou un camarade de classe, et comment résolvez-vous les conflits ?\",\"isFinished\":false}"}}
+{"timestamp":"2026-04-06T13:36:33.673Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"C'est une bonne qualité, comment gérez-vous les situations où vous êtes en désac","isFinished":false,"hasAnalysis":false,"traitsCount":0}}
+{"timestamp":"2026-04-06T13:36:34.295Z","level":"DEBUG","category":"TTS","message":"Réponse en 618ms (tentative 1)","data":{"status":200,"duration":618,"attempt":1}}
+{"timestamp":"2026-04-06T13:36:34.442Z","level":"INFO","category":"TTS","message":"Audio généré"}
+{"timestamp":"2026-04-06T13:38:30.774Z","level":"INFO","category":"REQUEST","message":"Requête mnn8kbg5","data":{"sessionId":"session_1775482326371","hasAudio":false,"audioSize":0,"textMessage":"on peut parlez on arabe"}}
+{"timestamp":"2026-04-06T13:38:30.781Z","level":"INFO","category":"EMOTION","message":"neutre (0)","data":{"text":"on peut parlez on arabe"}}
+{"timestamp":"2026-04-06T13:38:30.787Z","level":"INFO","category":"N8N","message":"Appel vers n8n","data":{"url":"http://localhost:5678/webhook/37ca67a2-4866-486c-a943-5283183e90a7","sessionId":"session_1775482326371"}}
+{"timestamp":"2026-04-06T13:38:36.410Z","level":"DEBUG","category":"N8N","message":"Réponse en 5617ms (tentative 1)","data":{"status":200,"duration":5617,"attempt":1}}
+{"timestamp":"2026-04-06T13:38:36.416Z","level":"DEBUG","category":"N8N","message":"Réponse brute","data":{"length":4702,"preview":"{\"output\":\"L'entretien est terminé. Merci pour vos réponses. [FIN]\",\"isFinished\":true,\"analysisData\":{\"reference\":\"BIG5-2026-0001\",\"confidence_level\":\"moyen\",\"executive_summary\":{\"overview\":\"L'entretien a révélé un candidat qui semble avoir des difficultés à communiquer de manière claire et efficace"}}
+{"timestamp":"2026-04-06T13:38:36.420Z","level":"INFO","category":"N8N","message":"Réponse traitée","data":{"iaText":"L'entretien est terminé. Merci pour vos réponses.","isFinished":true,"hasAnalysis":true,"traitsCount":5}}
+{"timestamp":"2026-04-06T13:38:36.424Z","level":"INFO","category":"ROUTE","message":"✅ Analyse envoyée au frontend","data":{"traits":["Ouverture:6","Conscienciosité:4","Extraversion:5","Agréabilité:7","Neuroticisme:3"],"requestId":"mnn8kbg5"}}
